@@ -1,0 +1,10 @@
+{
+  "name": "markdown-reader",
+  "service": "markdown-reader.service",
+  "description": "安全 Markdown 阅读器",
+  "level": "user",
+  "port": 5008,
+  "install": "scripts/install.sh",
+  "uninstall": "scripts/uninstall.sh",
+  "run": "scripts/run.sh"
+}

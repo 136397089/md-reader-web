@@ -12,8 +12,8 @@ UV_BIN="$HOME/.local/bin/uv"
 PYTHON_SCRIPT="$PROJECT_DIR/src/markdown_reader.py"
 
 # ── 默认值 ────────────────────────────────────────────────────────────────────
-PORT=5000
-TARGET_DIR="$(dirname "$PROJECT_DIR")"  # 默认: /home/he/code/user_system_tools
+PORT=5008
+TARGET_DIR="/home/he/code/1_Notebook/Notebook/markdown"  # 与当前线上部署保持一致
 
 # ── 颜色输出 ──────────────────────────────────────────────────────────────────
 green()  { printf '\033[0;32m%s\033[0m\n' "$*"; }
@@ -25,7 +25,7 @@ usage() {
 用法: $(basename "$0") [选项]
 
 选项:
-  -p, --port PORT        服务监听端口 (默认: 5000)
+  -p, --port PORT        服务监听端口 (默认: 5008)
   -t, --target DIR       Markdown 文件目标路径 (默认: $(dirname "$PROJECT_DIR"))
   -h, --help             显示帮助信息
 
