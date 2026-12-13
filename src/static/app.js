@@ -1,11 +1,12 @@
 let currentPath = '';
-        let currentFile = '';
         let sidebarVisible = true;
         let openTabs = []; // Array of { path, name }
         let activeTabPath = null;
         let isEditing = false;
         let tocObserver = null;
         let tocCollapsed = localStorage.getItem('tocCollapsed') === 'true';
+        const compactLayout = window.matchMedia('(max-width: 1024px)');
+        let openDrawer = null;
         
         // Icons
         const ICONS = {
@@ -63,9 +64,9 @@ let currentPath = '';
         }
 
         function updateThemeIcon() {
-            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
             const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            themeToggle.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+            themeIcon.innerHTML = isDark ? ICONS.sun : ICONS.moon;
         }
 
         // 页面加载时获取文件列表
@@ -73,6 +74,19 @@ let currentPath = '';
         // 加载完成即可发起文件列表请求，显著缩短首屏可见时间
         document.addEventListener('DOMContentLoaded', function () {
             initTheme();
+            setDrawer(null);
+            compactLayout.addEventListener('change', () => {
+                setDrawer(null);
+                setHeaderMenu(false);
+            });
+            document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+            const menuButton = document.getElementById('headerMenuBtn');
+            menuButton.addEventListener('click', () => {
+                setHeaderMenu(menuButton.getAttribute('aria-expanded') === 'false');
+            });
+            document.addEventListener('click', event => {
+                if (!event.target.closest('.header-menu')) setHeaderMenu(false);
+            });
             loadFileList('');
         });
 
@@ -88,18 +102,74 @@ let currentPath = '';
 
         // 切换侧边栏显示/隐藏
         function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const toggleIcon = document.getElementById('toggleIcon');
+            if (compactLayout.matches) {
+                setDrawer(openDrawer === 'files' ? null : 'files');
+                return;
+            }
 
             sidebarVisible = !sidebarVisible;
+            updateSidebar();
+        }
 
-            if (sidebarVisible) {
-                sidebar.classList.remove('hidden');
-                toggleIcon.innerHTML = ICONS.arrowLeft;
-            } else {
-                sidebar.classList.add('hidden');
-                toggleIcon.innerHTML = ICONS.arrowRight;
+        function updateSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const filesButton = document.getElementById('filesBtn');
+            const toggleIcon = document.getElementById('toggleIcon');
+            const expanded = compactLayout.matches ? openDrawer === 'files' : sidebarVisible;
+
+            sidebar.classList.toggle('hidden', !sidebarVisible);
+            sidebar.inert = !expanded;
+            filesButton.setAttribute('aria-expanded', expanded);
+            toggleIcon.innerHTML = expanded ? ICONS.arrowLeft : ICONS.arrowRight;
+        }
+
+        function setDrawer(drawer, restoreFocus = true) {
+            const previousDrawer = openDrawer;
+            openDrawer = drawer;
+            const app = document.querySelector('.app-container');
+            const header = document.getElementById('readerHeader');
+            const headerToggle = document.getElementById('toggleHeaderBtn');
+            const sidebar = document.getElementById('sidebar');
+            const toc = document.getElementById('tocPanel');
+
+            app.dataset.drawer = drawer || '';
+            header.inert = Boolean(drawer) || app.classList.contains('header-hidden');
+            headerToggle.inert = Boolean(drawer);
+            getContentScrollContainer().inert = Boolean(drawer);
+
+            for (const [panel, isOpen] of [[sidebar, drawer === 'files'], [toc, drawer === 'outline']]) {
+                if (isOpen) {
+                    panel.setAttribute('role', 'dialog');
+                    panel.setAttribute('aria-modal', 'true');
+                } else {
+                    panel.removeAttribute('role');
+                    panel.removeAttribute('aria-modal');
+                }
             }
+
+            updateSidebar();
+            updateTOCPanel();
+
+            if (drawer) {
+                const closeButton = drawer === 'files'
+                    ? sidebar.querySelector('.drawer-close')
+                    : toc.querySelector('.toc-toggle-btn');
+                closeButton.focus();
+            } else if (previousDrawer && restoreFocus) {
+                const opener = document.getElementById(previousDrawer === 'files' ? 'filesBtn' : 'tocBtn');
+                const focusTarget = header.inert
+                    ? headerToggle
+                    : (opener.disabled ? document.getElementById('filesBtn') : opener);
+                focusTarget.focus();
+            }
+        }
+
+        function closeDrawer() {
+            setDrawer(null);
+        }
+
+        function setHeaderMenu(expanded) {
+            document.getElementById('headerMenuBtn').setAttribute('aria-expanded', expanded);
         }
 
         // 加载文件列表
@@ -130,35 +200,34 @@ let currentPath = '';
 
                     data.items.forEach(item => {
                         const li = document.createElement('li');
-                        li.className = `file-item ${item.type}`;
-
-                        li.dataset.path = item.path; // Store full path
+                        const browsable = item.type === 'folder' || item.type === 'markdown';
+                        const row = document.createElement(browsable ? 'button' : 'div');
+                        row.className = `file-item ${item.type}`;
+                        row.dataset.path = item.path;
+                        row.innerHTML = ICONS[item.type] || ICONS.file;
+                        const label = document.createElement('span');
+                        label.textContent = item.name;
+                        row.appendChild(label);
+                        if (browsable) row.type = 'button';
 
                         if (item.type === 'folder') {
-                            li.innerHTML = `${ICONS.folder} ${item.name}`;
-                            li.onclick = () => loadFileList(item.path);
+                            row.onclick = () => loadFileList(item.path);
                         } else if (item.type === 'markdown') {
-                            li.innerHTML = `${ICONS.markdown} ${item.name}`;
-                            li.onclick = () => {
+                            row.classList.toggle('active', item.path === activeTabPath);
+                            row.onclick = () => {
                                 openFile(item.path, item.name);
-                                // Sidebar update is handled in switchTab
+                                if (openDrawer === 'files') {
+                                    setDrawer(null, false);
+                                    getContentScrollContainer().focus({ preventScroll: true });
+                                }
                             };
                         } else {
-                            li.innerHTML = `${ICONS.file} ${item.name}`;
-                            li.style.color = 'var(--text-light)';
+                            row.style.color = 'var(--text-light)';
                         }
 
+                        li.appendChild(row);
                         fileList.appendChild(li);
                     });
-
-                    if (currentFile) {
-                        const items = document.querySelectorAll('.file-item.markdown');
-                        items.forEach(item => {
-                            if (item.textContent.includes(currentFile.split('/').pop())) {
-                                item.classList.add('active');
-                            }
-                        });
-                    }
                 })
                 .catch(error => {
                     console.error('Error:', error);
@@ -186,6 +255,7 @@ let currentPath = '';
                 createTabElement(tab);
                 createContentElement(tab);
                 switchTab(path);
+                getContentScrollContainer().scrollTo({ top: 0, behavior: 'instant' });
                 loadMarkdownFile(path, document.getElementById(`tab-content-${CSS.escape(path)}`));
             }
         }
@@ -195,13 +265,20 @@ let currentPath = '';
             const tabEl = document.createElement('div');
             tabEl.className = 'tab';
             tabEl.id = `tab-${CSS.escape(tab.path)}`;
-            tabEl.onclick = () => switchTab(tab.path);
-            
             tabEl.innerHTML = `
-                <span class="tab-icon">${ICONS.markdown}</span>
-                <span class="tab-title" title="${tab.path}">${tab.name}</span>
-                <span class="tab-close" onclick="closeTab('${CSS.escape(tab.path)}', event)">${ICONS.close}</span>
+                <button type="button" class="tab-select">
+                    <span class="tab-icon" aria-hidden="true">${ICONS.markdown}</span>
+                    <span class="tab-title"></span>
+                </button>
+                <button type="button" class="tab-close">${ICONS.close}</button>
             `;
+            const title = tabEl.querySelector('.tab-title');
+            title.textContent = tab.name;
+            title.title = tab.path;
+            tabEl.querySelector('.tab-select').onclick = () => switchTab(tab.path);
+            const close = tabEl.querySelector('.tab-close');
+            close.setAttribute('aria-label', `${TRANSLATIONS['close']} ${tab.name}`);
+            close.onclick = () => closeTab(tab.path);
             
             tabBar.appendChild(tabEl);
         }
@@ -216,12 +293,14 @@ let currentPath = '';
 
         function switchTab(path) {
             activeTabPath = path;
-            currentFile = path; // Update global currentFile
 
             // Update tabs UI
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             const activeTab = document.getElementById(`tab-${CSS.escape(path)}`);
-            if (activeTab) activeTab.classList.add('active');
+            if (activeTab) {
+                activeTab.classList.add('active');
+                activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
 
             // Update content visibility
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -253,17 +332,14 @@ let currentPath = '';
                 }
             });
             
-            // Reset edit mode when switching tabs
-            isEditing = false;
+            isEditing = Boolean(activeContent?.querySelector('.editor-container.active'));
             updateEditButtonState();
 
             // 更新大纲为当前 Tab
             updateTOCForActiveTab();
         }
 
-        function closeTab(path, event) {
-            if (event) event.stopPropagation();
-            
+        function closeTab(path) {
             const index = openTabs.findIndex(t => t.path === path);
             if (index === -1) return;
 
@@ -282,12 +358,7 @@ let currentPath = '';
                     const nextTab = openTabs[Math.min(index, openTabs.length - 1)];
                     switchTab(nextTab.path);
                 } else {
-                    activeTabPath = null;
-                    currentFile = '';
-                    // Show welcome tab
-                    const welcomeTab = document.getElementById('welcome-tab');
-                    if (welcomeTab) welcomeTab.classList.add('active');
-                    updateTOCForActiveTab();
+                    switchTab(null);
                 }
             }
         }
@@ -333,17 +404,10 @@ let currentPath = '';
 
                     // 处理列表项样式
                     processListItems(container);
+                    wrapMarkdownTables(container);
 
                     // 重新渲染MathJax
-                    if (window.MathJax) {
-                        MathJax.typesetPromise([container])
-                            .then(() => {
-                                console.log(TRANSLATIONS['mathjax_done']);
-                                // 为数学公式添加样式类
-                                addMathStyles(container);
-                            })
-                            .catch((err) => console.log(TRANSLATIONS['mathjax_error'], err));
-                    }
+                    renderMath(container);
 
                     // 处理图片加载错误
                     setupImageHandlers(container);
@@ -358,6 +422,31 @@ let currentPath = '';
                     container.innerHTML =
                         `<div class="error">${TRANSLATIONS['load_markdown_error']}</div>`;
                 });
+        }
+
+        function wrapMarkdownTables(container) {
+            container.querySelectorAll('.markdown-content table').forEach(table => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-scroll';
+                table.before(wrapper);
+                wrapper.appendChild(table);
+            });
+        }
+
+        function renderMath(container) {
+            const typeset = () => {
+                if (!container.isConnected) return;
+                window.MathJax?.startup?.promise
+                    .then(() => MathJax.typesetPromise([container]))
+                    .then(() => addMathStyles(container))
+                    .catch(error => console.log(TRANSLATIONS['mathjax_error'], error));
+            };
+
+            if (window.MathJax?.startup?.promise) {
+                typeset();
+            } else {
+                document.getElementById('MathJax-script').addEventListener('load', typeset, { once: true });
+            }
         }
         
         function setupImageHandlers(container) {
@@ -457,31 +546,36 @@ let currentPath = '';
             });
         }
 
-        // 在已有的script标签内添加
-        let headerVisible = true;
-
         function toggleHeader() {
-            // Toggle class on app-container instead of header directly
             const appContainer = document.querySelector('.app-container');
             const toggleBtn = document.getElementById('toggleHeaderBtn');
-            const header = document.querySelector('.header');
-            
-            headerVisible = !headerVisible;
+            const hidden = appContainer.classList.toggle('header-hidden');
+            const header = document.getElementById('readerHeader');
+            header.inert = hidden || Boolean(openDrawer);
+            toggleBtn.textContent = TRANSLATIONS[hidden ? 'show_header' : 'hide_header'];
+            toggleBtn.setAttribute('aria-expanded', !hidden);
+            setHeaderMenu(false);
 
-            if (headerVisible) {
-                appContainer.classList.remove('header-hidden');
-                header.style.marginBottom = '0px';
-                toggleBtn.textContent = TRANSLATIONS['hide_header'];
-            } else {
-                appContainer.classList.add('header-hidden');
-                const height = header.offsetHeight;
-                header.style.marginBottom = `-${height}px`;
-                toggleBtn.textContent = TRANSLATIONS['show_header'];
+            if (compactLayout.matches && !openDrawer) {
+                (hidden ? toggleBtn : document.getElementById('filesBtn')).focus();
             }
         }
 
         // 添加键盘快捷键
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                if (openDrawer) {
+                    closeDrawer();
+                } else {
+                    const menuButton = document.getElementById('headerMenuBtn');
+                    if (menuButton.getAttribute('aria-expanded') === 'true') {
+                        setHeaderMenu(false);
+                        menuButton.focus();
+                    }
+                }
+                return;
+            }
+
             // 原有的快捷键代码保持不变
             if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
                 e.preventDefault();
@@ -525,6 +619,7 @@ let currentPath = '';
                 
                 textarea.focus();
                 updateEditButtonState();
+                updateTOCForActiveTab();
             } else {
                 // Switch to Preview Mode (View Mode)
                 const content = textarea.value;
@@ -550,9 +645,8 @@ let currentPath = '';
                     } else {
                         viewEl.innerHTML = data.html;
                         processListItems(container);
-                        if (window.MathJax) {
-                            MathJax.typesetPromise([viewEl]).then(() => addMathStyles(viewEl));
-                        }
+                        wrapMarkdownTables(container);
+                        renderMath(viewEl);
                         setupImageHandlers(viewEl);
                         updateTOCForActiveTab();
                     }
@@ -602,7 +696,8 @@ let currentPath = '';
             const editBtn = document.getElementById('editBtn');
             const saveBtn = document.getElementById('saveBtn');
             
-            if (!activeTabPath) {
+            const activeContent = activeTabPath && document.getElementById(`tab-content-${CSS.escape(activeTabPath)}`);
+            if (!activeContent?.querySelector('.markdown-editor')) {
                 editBtn.style.display = 'none';
                 saveBtn.style.display = 'none';
                 return;
@@ -636,7 +731,7 @@ let currentPath = '';
         }
 
         function getActiveMarkdownContainer() {
-            if (!activeTabPath) return null;
+            if (!activeTabPath || isEditing) return null;
             const activeContent = document.getElementById(`tab-content-${CSS.escape(activeTabPath)}`);
             return activeContent ? activeContent.querySelector('.markdown-content') : null;
         }
@@ -651,7 +746,7 @@ let currentPath = '';
             return `${slug}-${index}`;
         }
 
-        function generateTOC() {
+        function updateTOCForActiveTab() {
             const tocPanel = document.getElementById('tocPanel');
             const tocContent = document.getElementById('tocContent');
             const contentEl = getActiveMarkdownContainer();
@@ -664,19 +759,13 @@ let currentPath = '';
                 tocObserver = null;
             }
 
-            if (!contentEl) {
-                tocContent.innerHTML = '';
-                tocPanel.classList.add('hidden');
-                tocPanel.classList.remove('collapsed');
-                return;
-            }
-
-            const headings = Array.from(contentEl.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+            const headings = contentEl ? Array.from(contentEl.querySelectorAll('h1, h2, h3, h4, h5, h6')) : [];
 
             if (headings.length === 0) {
                 tocContent.innerHTML = '';
                 tocPanel.classList.add('hidden');
-                tocPanel.classList.remove('collapsed');
+                updateTOCPanel();
+                if (openDrawer === 'outline') closeDrawer();
                 return;
             }
 
@@ -708,11 +797,7 @@ let currentPath = '';
             tocContent.appendChild(list);
 
             tocPanel.classList.remove('hidden');
-            if (tocCollapsed) {
-                tocPanel.classList.add('collapsed');
-            } else {
-                tocPanel.classList.remove('collapsed');
-            }
+            updateTOCPanel();
 
             observeTOC(headings);
             syncTOCActive();
@@ -724,7 +809,11 @@ let currentPath = '';
             const heading = contentEl.querySelector(`#${CSS.escape(headingId)}`);
             if (!heading) return;
 
-            heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (openDrawer === 'outline') {
+                setDrawer(null, false);
+                getContentScrollContainer().focus({ preventScroll: true });
+            }
+            heading.scrollIntoView({ block: 'start' });
             setActiveTOCItem(headingId);
         }
 
@@ -756,7 +845,9 @@ let currentPath = '';
             const item = document.querySelector(`.toc-item[data-target="${CSS.escape(headingId)}"]`);
             if (item) {
                 item.classList.add('active');
-                item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                if (!compactLayout.matches || openDrawer === 'outline') {
+                    item.scrollIntoView({ block: 'nearest' });
+                }
             }
         }
 
@@ -782,32 +873,30 @@ let currentPath = '';
             }
         }
 
-        function updateTOCForActiveTab() {
-            const tocPanel = document.getElementById('tocPanel');
-            const tocContent = document.getElementById('tocContent');
-            const contentEl = getActiveMarkdownContainer();
-
-            if (!tocPanel || !tocContent) return;
-
-            if (!activeTabPath || !contentEl) {
-                tocContent.innerHTML = '';
-                tocPanel.classList.add('hidden');
-                tocPanel.classList.remove('collapsed');
-                if (tocObserver) {
-                    tocObserver.disconnect();
-                    tocObserver = null;
-                }
-                return;
-            }
-
-            generateTOC();
+        function updateTOCPanel() {
+            const panel = document.getElementById('tocPanel');
+            const button = document.getElementById('tocBtn');
+            const available = !panel.classList.contains('hidden');
+            const expanded = available && (compactLayout.matches ? openDrawer === 'outline' : !tocCollapsed);
+            panel.classList.toggle('collapsed', available && !compactLayout.matches && tocCollapsed);
+            panel.inert = !available || (compactLayout.matches && !expanded);
+            button.disabled = !available;
+            button.setAttribute('aria-expanded', expanded);
         }
 
         function toggleTOC() {
             const panel = document.getElementById('tocPanel');
             if (!panel || panel.classList.contains('hidden')) return;
 
-            panel.classList.toggle('collapsed');
-            tocCollapsed = panel.classList.contains('collapsed');
+            if (compactLayout.matches) {
+                setDrawer(openDrawer === 'outline' ? null : 'outline');
+                if (openDrawer === 'outline') {
+                    panel.querySelector('.toc-item.active')?.scrollIntoView({ block: 'nearest' });
+                }
+                return;
+            }
+
+            tocCollapsed = !tocCollapsed;
             localStorage.setItem('tocCollapsed', tocCollapsed);
+            updateTOCPanel();
         }

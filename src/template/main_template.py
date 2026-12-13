@@ -38,8 +38,8 @@ MATHJAX_CONFIG = '''
                     liminf: "\\\\operatorname{liminf}"
                 }
             },
-            svg: {
-                fontCache: 'global'
+            chtml: {
+                fontURL: '/static/mathjax/3.2.2/fonts'
             },
             options: {
                 renderActions: {
@@ -63,7 +63,6 @@ MATHJAX_CONFIG = '''
 WELCOME_CONTENT = '''
                         <h2>{{ t['welcome_title'] }}</h2>
                         <p>{{ t['welcome_msg1'] }}</p>
-                        <p>{{ t['welcome_msg2'] }}</p>
                         <p>{{ t['welcome_latex'] }}</p>
                         <p>{{ t['welcome_images'] }}</p>
 
@@ -109,7 +108,7 @@ MAIN_TEMPLATE = '''
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>{{ t['main_title'] }}</title>
 
     <!-- MathJax配置 -->
@@ -121,19 +120,21 @@ MAIN_TEMPLATE = '''
 <body>
     <div class="app-container">
         <!-- 固定的隐藏/显示标题栏按钮 -->
-        <button class="toggle-header" onclick="toggleHeader()" id="toggleHeaderBtn">
+        <button class="toggle-header" onclick="toggleHeader()" id="toggleHeaderBtn" aria-controls="readerHeader" aria-expanded="true">
             {{ t['hide_header'] }}
         </button>
+        <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
 
         <!-- 左侧文件浏览器 -->
-        <div class="sidebar" id="sidebar">
+        <aside class="sidebar" id="sidebar" aria-labelledby="fileBrowserTitle">
             <div class="sidebar-header">
-                <h2>
+                <h2 id="fileBrowserTitle">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.5rem; height: 1.5rem; color: var(--primary);">
                       <path d="M11.25 4.533A9.707 9.707 0 006 3.75a9.753 9.753 0 00-3 9.75 9.753 9.753 0 003 9.75 9.753 9.753 0 005.25-.783v-17.934zm1.5 0v17.934a9.753 9.753 0 005.25.783 9.753 9.753 0 003-9.75 9.753 9.753 0 00-3-9.75 9.707 9.707 0 00-5.25.783z" />
                     </svg>
                     {{ t['file_browser'] }}
                 </h2>
+                <button type="button" class="btn-icon drawer-close" onclick="closeDrawer()" aria-label="{{ t['close'] }}">×</button>
             </div>
             <div class="sidebar-content">
                 <div class="current-path" id="currentPath">{{ t['current_path'] }}/</div>
@@ -142,15 +143,15 @@ MAIN_TEMPLATE = '''
                     <!-- 文件列表将通过JavaScript动态加载 -->
                 </ul>
             </div>
-        </div>
+        </aside>
 
         <!-- 主内容区域 -->
         <div class="main-content">
-            <div class="header">
+            <div class="header" id="readerHeader">
                 <div class="header-top">
                     <div class="header-left">
-                        <button class="toggle-sidebar" onclick="toggleSidebar()">
-                            <span id="toggleIcon" style="display: flex; align-items: center;">
+                        <button class="toggle-sidebar" id="filesBtn" onclick="toggleSidebar()" aria-controls="sidebar" aria-expanded="true">
+                            <span id="toggleIcon" aria-hidden="true" style="display: flex; align-items: center;">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
                                   <path fill-rule="evenodd" d="M7.72 12.53a.75.75 0 010-1.06l7.5-7.5a.75.75 0 111.06 1.06L9.31 12l6.97 6.97a.75.75 0 11-1.06 1.06l-7.5-7.5z" clip-rule="evenodd" />
                                 </svg>
@@ -170,23 +171,36 @@ MAIN_TEMPLATE = '''
                               <path fill-rule="evenodd" d="M19.5 21a3 3 0 003-3V9a3 3 0 00-3-3h-5.379a.75.75 0 01-.53-.22L11.47 3.66A2.25 2.25 0 009.879 3H4.5a3 3 0 00-3 3v12a3 3 0 003 3h15zM9 12.75a.75.75 0 000 1.5h6a.75.75 0 000-1.5H9z" clip-rule="evenodd" />
                             </svg>
                         </button>
-                        <button class="btn-icon" onclick="toggleTOC()" id="tocBtn" title="{{ t['outline'] }}">
+                        <button class="btn-icon" onclick="toggleTOC()" id="tocBtn" title="{{ t['outline'] }}" aria-controls="tocPanel" aria-expanded="false" disabled>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
                               <path fill-rule="evenodd" d="M2.625 6.75a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zM2.625 12a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zM2.625 17.25a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z" clip-rule="evenodd" />
                             </svg>
                         </button>
-                        <button class="btn-icon" onclick="toggleTheme()" id="themeToggle" title="Toggle Theme">
-                            <!-- Icon will be set by JS -->
-                        </button>
-                        <a href="?lang=zh" class="lang-btn {% if lang == 'zh' %}active{% endif %}">中文</a>
-                        <a href="?lang=en" class="lang-btn {% if lang == 'en' %}active{% endif %}">English</a>
-                        <span class="user-info">{{ t['authenticated'] }}</span>
-                        <button class="logout-btn" onclick="logout()">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1rem; height: 1rem;">
-                              <path fill-rule="evenodd" d="M7.5 3.75A1.5 1.5 0 006 5.25v13.5a1.5 1.5 0 001.5 1.5h6a1.5 1.5 0 001.5-1.5V15a.75.75 0 011.5 0v3.75a3 3 0 01-3 3h-6a3 3 0 01-3-3V5.25a3 3 0 013-3h6a3 3 0 013 3V9A.75.75 0 0115 9V5.25a1.5 1.5 0 00-1.5-1.5h-6zm10.72 4.72a.75.75 0 011.06 0l3 3a.75.75 0 010 1.06l-3 3a.75.75 0 11-1.06-1.06l1.72-1.72H9a.75.75 0 010-1.5h10.94l-1.72-1.72a.75.75 0 010-1.06z" clip-rule="evenodd" />
-                            </svg>
-                            {{ t['logout'] }}
-                        </button>
+                        <div class="header-menu">
+                            <button type="button" class="btn-icon header-menu-toggle" id="headerMenuBtn" aria-label="{{ t['more_actions'] }}" aria-controls="headerMenuActions" aria-expanded="false">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <circle cx="4" cy="10" r="1.5" />
+                                    <circle cx="10" cy="10" r="1.5" />
+                                    <circle cx="16" cy="10" r="1.5" />
+                                </svg>
+                            </button>
+                            <div class="header-menu-actions" id="headerMenuActions">
+                                <button class="btn-icon theme-toggle" onclick="toggleTheme()" id="themeToggle" title="{{ t['toggle_theme'] }}">
+                                    <span id="themeIcon" aria-hidden="true"></span>
+                                    <span class="theme-label">{{ t['toggle_theme'] }}</span>
+                                </button>
+                                <a href="?lang=zh" class="lang-btn {% if lang == 'zh' %}active{% endif %}">中文</a>
+                                <a href="?lang=en" class="lang-btn {% if lang == 'en' %}active{% endif %}">English</a>
+                                <span class="user-info">{{ t['authenticated'] }}</span>
+                                <button class="logout-btn" onclick="logout()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1rem; height: 1rem;">
+                                      <path fill-rule="evenodd" d="M7.5 3.75A1.5 1.5 0 006 5.25v13.5a1.5 1.5 0 001.5 1.5h6a1.5 1.5 0 001.5-1.5V15a.75.75 0 011.5 0v3.75a3 3 0 01-3 3h-6a3 3 0 01-3-3V5.25a3 3 0 013-3h6a3 3 0 013 3V9A.75.75 0 0115 9V5.25a1.5 1.5 0 00-1.5-1.5h-6zm10.72 4.72a.75.75 0 011.06 0l3 3a.75.75 0 010 1.06l-3 3a.75.75 0 11-1.06-1.06l1.72-1.72H9a.75.75 0 010-1.5h10.94l-1.72-1.72a.75.75 0 010-1.06z" clip-rule="evenodd" />
+                                    </svg>
+                                    {{ t['logout'] }}
+                                </button>
+                                <button type="button" class="btn-icon menu-hide-header" onclick="toggleHeader()" aria-controls="readerHeader">{{ t['hide_header'] }}</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
@@ -198,34 +212,34 @@ MAIN_TEMPLATE = '''
             </div>
 
         <div class="main-body">
-            <div class="content">
+            <div class="content" tabindex="-1">
                 <div class="markdown-wrapper" id="markdownWrapper">
                     <div id="welcome-tab" class="tab-content active">
                         <div class="welcome-message">
-{WELCOME_CONTENT}
+''' + WELCOME_CONTENT + '''
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="toc-panel" id="tocPanel">
+            <aside class="toc-panel hidden" id="tocPanel" aria-labelledby="tocTitle" inert>
                 <div class="toc-header">
-                    <span>{{ t['outline'] }}</span>
-                    <button class="toc-toggle-btn" onclick="toggleTOC()" title="{{ t['outline_toggle'] }}">
+                    <span id="tocTitle">{{ t['outline'] }}</span>
+                    <button class="toc-toggle-btn" onclick="toggleTOC()" aria-label="{{ t['close'] }}" title="{{ t['outline_toggle'] }}">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
                           <path fill-rule="evenodd" d="M7.72 12.53a.75.75 0 010-1.06l7.5-7.5a.75.75 0 111.06 1.06L9.31 12l6.97 6.97a.75.75 0 11-1.06 1.06l-7.5-7.5z" clip-rule="evenodd" />
                         </svg>
                     </button>
                 </div>
-                <div class="toc-collapsed-indicator" onclick="toggleTOC()">
+                <button type="button" class="toc-collapsed-indicator" onclick="toggleTOC()" aria-label="{{ t['outline_toggle'] }}">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
                       <path fill-rule="evenodd" d="M16.28 11.47a.75.75 0 010 1.06l-7.5 7.5a.75.75 0 01-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 011.06-1.06l7.5 7.5z" clip-rule="evenodd" />
                     </svg>
-                </div>
+                </button>
                 <div class="toc-content" id="tocContent">
                     <!-- TOC items injected here -->
                 </div>
-            </div>
+            </aside>
         </div>
         </div>
     </div>

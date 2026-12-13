@@ -16,11 +16,12 @@ LOGIN_TEMPLATE = '''
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 64px 20px 20px;
         }
         
         .login-container {
@@ -70,7 +71,7 @@ LOGIN_TEMPLATE = '''
             padding: 13px 16px;
             border: 1.5px solid #d1d5db;
             border-radius: 8px;
-            font-size: 15px;
+            font-size: 16px;
             transition: all 0.2s ease;
             background-color: #fafbfc;
         }
@@ -175,6 +176,12 @@ LOGIN_TEMPLATE = '''
             background: #667eea;
             color: white;
             border-color: transparent;
+        }
+
+        @media (max-width: 480px), (max-height: 650px) {
+            .login-container {
+                padding: 24px 20px;
+            }
         }
     </style>
 </head>
