@@ -3,10 +3,41 @@
 
 import os
 import re
+import markdown
 from markdown.extensions import Extension
+from markdown.extensions.fenced_code import FencedBlockPreprocessor
 from markdown.inlinepatterns import InlineProcessor
+from markdown.preprocessors import Preprocessor
 from markdown.util import AtomicString
 import xml.etree.ElementTree as etree
+
+
+def render_markdown(content, file_path):
+    html = markdown.markdown(
+        content,
+        extensions=['codehilite', 'tables', 'toc', 'fenced_code', 'extra', MathExtension(), MermaidExtension()],
+        extension_configs={'codehilite': {'css_class': 'highlight'}},
+    )
+    return process_markdown_images(html, file_path)
+
+
+class MermaidFencePreprocessor(Preprocessor):
+    def run(self, lines):
+        def disable_highlighting(match):
+            if (match['lang'] or '').lower() != 'mermaid':
+                return match[0]
+            fence = match['fence']
+            return f'{fence}{{.mermaid use_pygments=false}}\n{match["code"]}{fence}'
+
+        text = '\n'.join(lines)
+        return FencedBlockPreprocessor.FENCED_BLOCK_RE.sub(disable_highlighting, text).split('\n')
+
+
+class MermaidExtension(Extension):
+    def extendMarkdown(self, md):
+        # Let fenced_code escape the source and keep its language class even with Pygments installed.
+        md.preprocessors.register(MermaidFencePreprocessor(md), 'mermaid_fences', 26)
+
 
 def process_markdown_images(html_content, file_path):
     """处理Markdown中的图片链接，转换为安全的API链接"""

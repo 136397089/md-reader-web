@@ -7,6 +7,8 @@ let currentPath = '';
         let tocCollapsed = localStorage.getItem('tocCollapsed') === 'true';
         const compactLayout = window.matchMedia('(max-width: 1024px)');
         let openDrawer = null;
+        let mermaidLoader;
+        let mermaidId = 0;
         
         // Icons
         const ICONS = {
@@ -27,53 +29,27 @@ let currentPath = '';
             arrowRight: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
   <path fill-rule="evenodd" d="M16.28 11.47a.75.75 0 010 1.06l-7.5 7.5a.75.75 0 01-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 011.06-1.06l7.5 7.5z" clip-rule="evenodd" />
 </svg>`,
-            sun: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
-  <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z" />
-</svg>`,
-            moon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 1.25rem; height: 1.25rem;">
-  <path fill-rule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.7-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clip-rule="evenodd" />
-</svg>`,
             close: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 100%; height: 100%;">
   <path fill-rule="evenodd" d="M5.47 5.47a.75.75 0 011.06 0L12 10.94l5.47-5.47a.75.75 0 111.06 1.06L13.06 12l5.47 5.47a.75.75 0 11-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 01-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 010-1.06z" clip-rule="evenodd" />
 </svg>`
         };
 
-        // Theme Management
-        function initTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            } else {
-                document.documentElement.removeAttribute('data-theme');
-            }
-            updateThemeIcon();
-        }
-
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme');
-            if (currentTheme === 'dark') {
-                document.documentElement.removeAttribute('data-theme');
-                localStorage.setItem('theme', 'light');
-            } else {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
-            }
-            updateThemeIcon();
-        }
-
-        function updateThemeIcon() {
-            const themeIcon = document.getElementById('themeIcon');
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            themeIcon.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+        function initThemePicker() {
+            const themeSelect = document.getElementById('themeSelect');
+            themeSelect.value = themePreference;
+            themeSelect.addEventListener('change', () => {
+                themePreference = themeSelect.value;
+                applyTheme();
+                localStorage.setItem('theme', themePreference);
+            });
+            systemColorScheme.addEventListener('change', applyTheme);
         }
 
         // 页面加载时获取文件列表
         // 用 DOMContentLoaded 而非 onload：不必等 Google Fonts/MathJax 等资源
         // 加载完成即可发起文件列表请求，显著缩短首屏可见时间
         document.addEventListener('DOMContentLoaded', function () {
-            initTheme();
+            initThemePicker();
             setDrawer(null);
             compactLayout.addEventListener('change', () => {
                 setDrawer(null);
@@ -408,6 +384,7 @@ let currentPath = '';
 
                     // 重新渲染MathJax
                     renderMath(container);
+                    renderMermaid(container);
 
                     // 处理图片加载错误
                     setupImageHandlers(container);
@@ -447,6 +424,62 @@ let currentPath = '';
             } else {
                 document.getElementById('MathJax-script').addEventListener('load', typeset, { once: true });
             }
+        }
+
+        function loadMermaid() {
+            if (!mermaidLoader) {
+                mermaidLoader = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '/static/mermaid/12.4.1/mermaid.tiny.js';
+                    script.onload = () => resolve(window.mermaid);
+                    script.onerror = () => {
+                        script.remove();
+                        reject(new Error('Could not load Mermaid'));
+                    };
+                    document.head.appendChild(script);
+                }).then(mermaid => {
+                    mermaid.initialize({
+                        startOnLoad: false,
+                        securityLevel: 'strict',
+                        suppressErrorRendering: true,
+                        theme: 'neutral',
+                        flowchart: { useMaxWidth: false },
+                    });
+                    return mermaid;
+                }).catch(error => {
+                    mermaidLoader = undefined;
+                    throw error;
+                });
+            }
+            return mermaidLoader;
+        }
+
+        function renderMermaid(container) {
+            const blocks = container.querySelectorAll('pre > code.language-mermaid');
+            if (!blocks.length) return;
+            const renderer = loadMermaid();
+
+            blocks.forEach(async code => {
+                try {
+                    const mermaid = await renderer;
+                    if (!code.isConnected) return;
+
+                    const { svg } = await mermaid.render(`reader-mermaid-${++mermaidId}`, code.textContent);
+                    if (!code.isConnected) return;
+
+                    const diagram = document.createElement('div');
+                    diagram.className = 'mermaid-diagram';
+                    diagram.innerHTML = svg;
+                    code.parentElement.replaceWith(diagram);
+                } catch (error) {
+                    if (!code.isConnected) return;
+                    const message = document.createElement('p');
+                    message.className = 'mermaid-error';
+                    message.textContent = TRANSLATIONS['mermaid_error'];
+                    code.parentElement.before(message);
+                    console.warn(TRANSLATIONS['mermaid_error'], error);
+                }
+            });
         }
         
         function setupImageHandlers(container) {
@@ -647,6 +680,7 @@ let currentPath = '';
                         processListItems(container);
                         wrapMarkdownTables(container);
                         renderMath(viewEl);
+                        renderMermaid(viewEl);
                         setupImageHandlers(viewEl);
                         updateTOCForActiveTab();
                     }

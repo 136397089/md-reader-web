@@ -8,12 +8,11 @@ import json
 import hashlib
 import mimetypes
 from datetime import datetime, timedelta
-import markdown
 import shutil
 
 from config import CONFIG, ALLOWED_IMAGE_EXTENSIONS
 from utils import is_safe_path, get_safe_path, verify_password, PUBLIC_KEY_PEM
-from markdown_services import process_markdown_images, MathExtension
+from markdown_services import render_markdown
 from translations import TRANSLATIONS
 from template.main_template import MAIN_TEMPLATE, MATHJAX_CONFIG
 from template.login_template import LOGIN_TEMPLATE
@@ -342,19 +341,7 @@ def get_markdown():
         except IOError as e:
             return jsonify({'error': f"{t['read_failed']}{str(e)}"})
         
-        # 转换Markdown为HTML
-        html = markdown.markdown(
-            content,
-            extensions=['codehilite', 'tables', 'toc', 'fenced_code', 'extra', MathExtension()],
-            extension_configs={
-                'codehilite': {
-                    'css_class': 'highlight'
-                }
-            }
-        )
-        
-        # 处理图片链接
-        html = process_markdown_images(html, file_path)
+        html = render_markdown(content, file_path)
         
         return jsonify({
             'html': html,
@@ -376,20 +363,7 @@ def preview_markdown():
         content = data.get('content', '')
         file_path = data.get('file_path', '') # Optional, for image resolution
         
-        # 转换Markdown为HTML
-        html = markdown.markdown(
-            content,
-            extensions=['codehilite', 'tables', 'toc', 'fenced_code', 'extra', MathExtension()],
-            extension_configs={
-                'codehilite': {
-                    'css_class': 'highlight'
-                }
-            }
-        )
-        
-        # 处理图片链接
-        if file_path:
-             html = process_markdown_images(html, file_path)
+        html = render_markdown(content, file_path)
         
         return jsonify({
             'html': html

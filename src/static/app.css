@@ -1,9 +1,13 @@
 :root {
             /* Color Palette - Modern Slate & Indigo Theme */
+            color-scheme: light;
             --bg-body: #f8fafc;
             --bg-surface: #ffffff;
             --bg-sidebar: #ffffff;
             --bg-header: rgba(255, 255, 255, 0.9);
+            --bg-tabs: var(--bg-sidebar);
+            --bg-code: #1e293b;
+            --text-code: #e2e8f0;
             
             --text-main: #1e293b;
             --text-muted: #64748b;
@@ -12,6 +16,7 @@
             --primary: #6366f1;
             --primary-hover: #4f46e5;
             --primary-light: #e0e7ff;
+            --example-accent: #8b5cf6;
             
             --border-color: #e2e8f0;
             --border-hover: #cbd5e1;
@@ -34,10 +39,12 @@
         }
 
         [data-theme="dark"] {
+            color-scheme: dark;
             --bg-body: #000000; /* Pure Black */
             --bg-surface: #000000; /* Pure Black */
             --bg-sidebar: #000000;
             --bg-header: rgba(0, 0, 0, 0.9); /* Black with opacity */
+            --bg-tabs: rgba(30, 41, 59, 0.5);
             
             --text-main: #ffffff; /* Pure White */
             --text-muted: #cdcdcd; /* Light Gray */
@@ -53,6 +60,83 @@
             --shadow-sm: 0 1px 2px 0 rgb(255 255 255 / 0.1);
             --shadow-md: 0 4px 6px -1px rgb(255 255 255 / 0.1), 0 2px 4px -2px rgb(255 255 255 / 0.1);
             --shadow-lg: 0 10px 15px -3px rgb(255 255 255 / 0.1), 0 4px 6px -4px rgb(255 255 255 / 0.1);
+        }
+
+        [data-theme="sepia"] {
+            --bg-body: #eae1d0;
+            --bg-surface: #f3ebdc;
+            --bg-sidebar: #eee4d3;
+            --bg-header: #eee4d3;
+            --bg-code: #e6dac6;
+            --text-code: #443b2e;
+            --text-main: #443b2e;
+            --text-muted: #5e5240;
+            --text-light: #6a5b46;
+            --primary: #785034;
+            --primary-light: #ebdbc5;
+            --example-accent: #887446;
+            --border-color: #d8cbb5;
+            --border-hover: #beaa8a;
+            --danger: #a0433a;
+            --danger-hover: #88322c;
+        }
+
+        [data-theme="sage"] {
+            --bg-body: #dce5d7;
+            --bg-surface: #e9eee6;
+            --bg-sidebar: #e0e8dc;
+            --bg-header: #e0e8dc;
+            --bg-code: #d9e4d5;
+            --text-code: #344236;
+            --text-main: #344236;
+            --text-muted: #4d5d50;
+            --text-light: #536556;
+            --primary: #365e49;
+            --primary-light: #d1e0d2;
+            --example-accent: #64794c;
+            --border-color: #c7d3c4;
+            --border-hover: #a7b9a5;
+            --danger: #a0433a;
+            --danger-hover: #88322c;
+        }
+
+        [data-theme="mist"] {
+            --bg-body: #d5dfe8;
+            --bg-surface: #e1e9ef;
+            --bg-sidebar: #dce5ec;
+            --bg-header: #dce5ec;
+            --bg-code: #d3dfe8;
+            --text-code: #354655;
+            --text-main: #354655;
+            --text-muted: #4a5d6e;
+            --text-light: #516477;
+            --primary: #385775;
+            --primary-light: #ccdbe9;
+            --example-accent: #536786;
+            --border-color: #bfccd8;
+            --border-hover: #9daebe;
+            --danger: #a0433a;
+            --danger-hover: #88322c;
+        }
+
+        [data-theme="graphite"] {
+            color-scheme: dark;
+            --bg-body: #262826;
+            --bg-surface: #2e312f;
+            --bg-sidebar: #292c2a;
+            --bg-header: #292c2a;
+            --bg-code: #383b38;
+            --text-code: #d7d8cf;
+            --text-main: #d7d8cf;
+            --text-muted: #b3b8ae;
+            --text-light: #a9b0a4;
+            --primary: #a7c7b2;
+            --primary-light: #394640;
+            --example-accent: #b9ad90;
+            --border-color: #444a45;
+            --border-hover: #6f7a70;
+            --danger: #91483f;
+            --danger-hover: #a34e43;
         }
 
         * {
@@ -255,16 +339,31 @@
             white-space: nowrap;
         }
 
-        .drawer-backdrop,
-        .drawer-close,
-        .header-menu-toggle,
-        .menu-hide-header,
-        .theme-label {
-            display: none;
+        .theme-picker {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 0.875rem;
         }
 
-        #themeIcon {
-            display: flex;
+        .theme-picker select {
+            padding: 7px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-body);
+            color: var(--text-main);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .theme-picker select:hover {
+            border-color: var(--border-hover);
+        }
+
+        .theme-picker select:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
         }
 
         .header h1 {
@@ -301,6 +400,19 @@
         .btn-icon:disabled {
             opacity: 0.4;
             cursor: default;
+        }
+
+        .drawer-backdrop,
+        .drawer-close,
+        .header-menu-toggle,
+        .menu-hide-header,
+        .toggle-header {
+            display: none;
+        }
+
+        .desktop-hide-header {
+            font-size: 0.875rem;
+            white-space: nowrap;
         }
 
         .toggle-sidebar {
@@ -387,16 +499,12 @@
 
         /* Tab Bar Styling */
         .tab-bar-container {
-            background: rgba(255, 255, 255, 0.5); /* Slight transparency */
+            background: var(--bg-tabs);
             border-top: 1px solid var(--border-color);
             padding: 0 32px;
             display: flex;
             align-items: center;
             width: 100%;
-        }
-        
-        [data-theme="dark"] .tab-bar-container {
-            background: rgba(30, 41, 59, 0.5);
         }
         
         .tab-bar {
@@ -552,8 +660,8 @@
 
         /* Code Blocks */
         .markdown-content pre {
-            background: #1e293b; /* Slate 800 */
-            color: #e2e8f0;
+            background: var(--bg-code);
+            color: var(--text-code);
             padding: 20px;
             border-radius: var(--radius-lg);
             overflow-x: auto;
@@ -579,6 +687,26 @@
             color: inherit;
             padding: 0;
             border: none;
+        }
+
+        .mermaid-diagram {
+            margin: 1.5em 0;
+            padding: 12px;
+            overflow-x: auto;
+            background: #ede9e0;
+            color: #333333;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+        }
+
+        .mermaid-diagram > svg {
+            display: block;
+            margin-inline: auto;
+        }
+
+        .markdown-content .mermaid-error {
+            color: var(--text-muted);
+            margin: 0 0 -0.75em;
         }
 
         /* Blockquotes */
@@ -664,7 +792,7 @@
 
         /* MathJax Enhancements */
         .markdown-content .math-inline {
-            background-color: rgba(99, 102, 241, 0.1);
+            background-color: var(--primary-light);
             padding: 2px 6px;
             border-radius: 4px;
             color: var(--primary);
@@ -720,40 +848,37 @@
         
         .example-box.math {
             border-left: 4px solid var(--primary);
-            background: linear-gradient(to right, rgba(99, 102, 241, 0.02), transparent);
+            background: linear-gradient(to right, color-mix(in srgb, var(--primary) 3%, transparent), transparent);
         }
         
         .example-box.images {
-            border-left: 4px solid #8b5cf6; /* Violet */
-            background: linear-gradient(to right, rgba(139, 92, 246, 0.02), transparent);
+            border-left: 4px solid var(--example-accent);
+            background: linear-gradient(to right, color-mix(in srgb, var(--example-accent) 3%, transparent), transparent);
         }
 
         /* Utility Classes */
-        .toggle-header {
+        .header-hidden .toggle-header {
+            display: block;
             position: fixed;
-            top: 0;
-            left: 50%;
-            transform: translateX(-50%);
+            top: 12px;
+            right: 12px;
             background: var(--text-main);
             color: var(--bg-body);
             border: none;
-            padding: 4px 12px;
-            border-radius: 0 0 8px 8px;
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
             cursor: pointer;
             z-index: 100;
             font-size: 0.75rem;
             font-weight: 600;
-            opacity: 0.8; /* Make it visible by default */
+            opacity: 0.8;
             transition: opacity 0.3s;
         }
 
         .toggle-header:hover {
             opacity: 1;
         }
-        
-        /* When header is hidden, maybe move the button or keep it? 
-           It's fixed position, so it stays. */
-        
+
         .back-button {
             display: inline-flex;
             align-items: center;
@@ -977,6 +1102,12 @@
             box-shadow: 0 0 0 2px var(--primary-light);
         }
 
+        @media (max-width: 1200px) {
+            .header-menu-actions .user-info {
+                display: none;
+            }
+        }
+
         @media (max-width: 1024px) {
             .header-top {
                 padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
@@ -1017,6 +1148,10 @@
                 display: flex;
             }
 
+            .desktop-hide-header {
+                display: none;
+            }
+
             .header-menu-actions {
                 position: absolute;
                 inset: calc(100% + 6px) 0 auto auto;
@@ -1035,8 +1170,7 @@
                 box-shadow: var(--shadow-lg);
             }
 
-            .header-menu-toggle[aria-expanded="false"] + .header-menu-actions,
-            .header-menu-actions .user-info {
+            .header-menu-toggle[aria-expanded="false"] + .header-menu-actions {
                 display: none;
             }
 
@@ -1048,12 +1182,14 @@
                 min-height: 44px;
             }
 
-            .theme-toggle {
-                gap: 8px;
+            .theme-picker {
+                align-items: stretch;
+                flex-direction: column;
             }
 
-            .theme-label {
-                display: inline;
+            .theme-picker select {
+                min-height: 44px;
+                font-size: 1rem;
             }
 
             .toggle-header {

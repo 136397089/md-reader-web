@@ -104,12 +104,27 @@ WELCOME_CONTENT = '''
 
 MAIN_TEMPLATE = '''
 <!DOCTYPE html>
+{% set theme_options = ['system', 'light', 'sepia', 'sage', 'mist', 'graphite', 'dark'] %}
 <html lang="{{ lang }}">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>{{ t['main_title'] }}</title>
+
+    <script>
+        const systemColorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        const savedTheme = localStorage.getItem('theme');
+        let themePreference = {{ theme_options|tojson }}.includes(savedTheme) ? savedTheme : 'system';
+
+        function applyTheme() {
+            document.documentElement.dataset.theme = themePreference === 'system'
+                ? (systemColorScheme.matches ? 'dark' : 'light')
+                : themePreference;
+        }
+
+        applyTheme();
+    </script>
 
     <!-- MathJax配置 -->
     {{ mathjax_config|safe }}
@@ -176,6 +191,7 @@ MAIN_TEMPLATE = '''
                               <path fill-rule="evenodd" d="M2.625 6.75a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zM2.625 12a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zM2.625 17.25a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875 0a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z" clip-rule="evenodd" />
                             </svg>
                         </button>
+                        <button type="button" class="btn-icon desktop-hide-header" onclick="toggleHeader()" aria-controls="readerHeader">{{ t['hide_header'] }}</button>
                         <div class="header-menu">
                             <button type="button" class="btn-icon header-menu-toggle" id="headerMenuBtn" aria-label="{{ t['more_actions'] }}" aria-controls="headerMenuActions" aria-expanded="false">
                                 <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -185,10 +201,14 @@ MAIN_TEMPLATE = '''
                                 </svg>
                             </button>
                             <div class="header-menu-actions" id="headerMenuActions">
-                                <button class="btn-icon theme-toggle" onclick="toggleTheme()" id="themeToggle" title="{{ t['toggle_theme'] }}">
-                                    <span id="themeIcon" aria-hidden="true"></span>
-                                    <span class="theme-label">{{ t['toggle_theme'] }}</span>
-                                </button>
+                                <div class="theme-picker">
+                                    <label for="themeSelect">{{ t['theme_label'] }}</label>
+                                    <select id="themeSelect">
+                                        {% for theme in theme_options %}
+                                        <option value="{{ theme }}">{{ t['theme_' ~ theme] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
                                 <a href="?lang=zh" class="lang-btn {% if lang == 'zh' %}active{% endif %}">中文</a>
                                 <a href="?lang=en" class="lang-btn {% if lang == 'en' %}active{% endif %}">English</a>
                                 <span class="user-info">{{ t['authenticated'] }}</span>
